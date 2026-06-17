@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>SONDERIA · 用户情绪洞察</title>
+<style>
+:root{--bg:#F7F3ED;--card:#FFF;--text:#3A342E;--sub:#8B7D6B;--accent:#C4A882;--tag-bg:#F0EAE0;--line:#E8E0D5;--shadow:0 2px 20px rgba(60,50,40,0.06)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+.container{max-width:420px;margin:0 auto;padding:24px 20px 60px;min-height:100vh}
+.brand{text-align:center;padding:32px 0 8px}
+.brand .logo{font-size:13px;letter-spacing:4px;color:var(--sub)}
+.brand .tagline{font-size:11px;color:var(--accent);margin-top:6px;letter-spacing:2px}
+.progress-wrap{padding:16px 0 8px}
+.progress-bar{height:2px;background:var(--line);border-radius:1px}
+#progress-bar-fill{height:100%;background:var(--accent);border-radius:1px;transition:width 0.4s ease;width:0%}
+.card{background:var(--card);border-radius:16px;padding:28px 24px;box-shadow:var(--shadow);margin-bottom:16px}
+.q-num{font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:10px}
+.q-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:20px;line-height:1.5}
+.q-sub{font-size:12px;color:var(--sub);margin-bottom:16px}
+.options{display:flex;flex-direction:column;gap:10px}
+.opt{display:block;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;color:var(--text);text-align:left;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;line-height:1.5}
+.opt:active{background:var(--tag-bg)}
+.opt.sel{border-color:var(--accent);background:#FBF8F4;box-shadow:0 0 0 1px var(--accent) inset}
+.btn{display:block;width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:500;cursor:pointer;letter-spacing:1px;transition:all 0.2s;-webkit-tap-highlight-color:transparent}
+.btn:active{opacity:0.85;transform:scale(0.98)}
+.btn-wrap{padding:8px 0}
+.textarea-wrap textarea,.textarea-wrap input{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#FAFAF7;resize:none;outline:none;transition:border-color 0.2s}
+.textarea-wrap textarea:focus,.textarea-wrap input:focus{border-color:var(--accent)}
+.textarea-wrap textarea{height:100px}
+.char-count{text-align:right;font-size:11px;color:var(--sub);margin-top:4px}
+.gender-wrap{display:flex;gap:12px;padding:40px 0}
+.gender-btn{flex:1;padding:32px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent}
+.gender-btn:active{background:var(--tag-bg)}
+.gender-btn .icon{font-size:40px;margin-bottom:8px}
+.gender-btn .label{font-size:15px;color:var(--text);font-weight:500}
+.part-title{text-align:center;padding:40px 0 20px;font-size:13px;color:var(--accent);letter-spacing:3px;animation:fadeIn 0.6s ease}
+.result-wrap{text-align:center;padding:40px 0}
+.result-crystal{font-size:64px;margin-bottom:16px;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.result-type{font-size:13px;color:var(--accent);letter-spacing:3px;margin-bottom:8px}
+.result-title{font-size:22px;font-weight:600;margin-bottom:6px}
+.result-tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.result-tags span{background:var(--tag-bg);padding:4px 12px;border-radius:20px;font-size:12px;color:var(--sub)}
+.result-quote{font-size:16px;color:var(--text);font-style:italic;margin:20px 0;line-height:1.6}
+.result-desc{font-size:13px;color:var(--sub);line-height:1.8;margin-bottom:24px}
+.slide-in{animation:fadeIn 0.4s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="brand"><div class="logo">SONDERIA</div><div class="tagline">每个人都是一颗小行星</div></div>
+  <div class="progress-wrap"><div class="progress-bar"><div id="progress-bar-fill"></div></div></div>
+  <div id="screen"></div>
+</div>
+
+<script>
+(function(){
+// ===== 数据 =====
+var QF = [
+  {t:'part',txt:'Part 1 · 情绪状态'},
+  {id:1, t:'single', title:'1. 最近一个月，你情绪不太好的时候，主要是因为？', opts:[
+    'A. 工作上的压力和不确定感','B. 家庭关系的消耗','C. 经济上的压力',
+    'D. 身体上的疲惫和精力不足','E. 觉得自己不够好','F. 时间不够用',
+    'G. 对未来的不确定感','H. 人际关系中的摩擦','I. 说不清楚，就是莫名低落'
+  ]},
+  {id:2, t:'single', title:'2. 你经历过最委屈的瞬间是？', opts:[
+    'A. 明明很努力了，但没人在意','B. 在太多角色切换，没有一个只属于自己',
+    'C. 明明很难过，还被人说「太敏感」','D. 已经很累了，还要照顾好别人',
+    'E. 没有，其实我挺稳定的'
+  ]},
+  {id:3, t:'single', title:'3. 你通常一次情绪低落会持续多久？', opts:[
+    'A. 一会儿就过去了','B. 偶尔一两天，自己缓缓',
+    'C. 有时候很久，说不清为什么','D. 说来就来说走就走，没规律'
+  ]},
+  {id:4, t:'single', title:'4. 当你「莫名难过」的时候，最可能的场景是？', opts:[
+    'A. 忙了一天回到家，突然不知道在忙什么','B. 半夜醒来，所有没处理完的事涌上来',
+    'C. 自己也说不清为什么','D. 难过的同时，还要装作没事'
+  ]},
+  {id:5, t:'single', title:'5. 最近一年，哪些情境让你觉得「有点撑不住」？', opts:[
+    'A. 同时要照顾好家人，却没照顾好自己','B. 努力了很久，结果没有被人看到',
+    'C. 被人觉得「应该没事」但其实不是','D. 一直做正确的事却不知道为了什么',
+    'E. 没有特别撑不住的时候'
+  ]},
+  {id:6, t:'single', title:'6. 用天气形容你的情绪状态，最接近的是？', opts:[
+    'A. 晴天——没有大事，但也没有波澜','B. 偶尔阵雨——平时还行但情绪会突然来',
+    'C. 大部分时间多云——偶尔放晴','D. 一直毛毛雨——淡淡的、持续的',
+    'E. 说不好——变化很快'
+  ]},
+  {t:'part',txt:'Part 2 · 应对方式'},
+  {id:7, t:'single', title:'7. 情绪不好的时候，你通常会？', opts:[
+    'A. 找朋友或伴侣倾诉','B. 自己一个人安静待一会儿',
+    'C. 做什么转移注意力（追剧/运动/购物）','D. 写日记或者用手机记下来',
+    'E. 睡一觉，让自己休息','F. 做让自己平静的事（喝茶/听歌/洗澡）',
+    'G. 什么都不做，等着它过去'
+  ]},
+  {id:8, t:'single', title:'8. 你有没有一个具体的「东西」，情绪不好时会下意识摸它/看它？', opts:[
+    'A. 有，一个具体的首饰或者物件','B. 有，一个习惯性的小动作（转戒指/摸手链）',
+    'C. 有，某句话或者某个画面','D. 没有特别的，但希望能有一个',
+    'E. 没有，也不需要'
+  ]},
+  {id:9, t:'single', title:'9. 情绪不好的时候，有一个小东西让你下意识去摸它，你觉得？', opts:[
+    'A. 挺有用的，那是一个小小的安慰','B. 有一些用，让我感觉到被陪伴',
+    'C. 没什么用，我需要的是别人','D. 没试过，不确定'
+  ]},
+  {id:10, t:'single', title:'10. 哪种方式最能让你恢复元气？', opts:[
+    'A. 独处——需要一个人静静','B. 被人在意——哪怕一句话',
+    'C. 运动或者户外活动','D. 好好睡一觉',
+    'E. 完成一件让自己有成就感的小事','F. 给自己买点什么犒赏自己'
+  ]},
+  {id:11, t:'single', title:'11. 关于「犒赏自己」这件事，你通常是？', opts:[
+    'A. 毫不犹豫，觉得很重要','B. 偶尔会，但会犹豫要不要花钱/时间',
+    'C. 很少，总觉得应该先照顾别人','D. 几乎不，不习惯'
+  ]},
+  {id:12, t:'single', title:'12. 给自己买了喜欢的东西之后，你的感觉通常是？', opts:[
+    'A. 当时开心，之后也很开心','B. 当时开心，但之后会有点内疚',
+    'C. 没什么特别感觉','D. 不太会「给自己买」这件事'
+  ]},
+  {t:'part',txt:'Part 3 · 内容偏好'},
+  {id:13, t:'single', title:'13. 什么能给你「安全感」？', opts:[
+    'A. 知道自己是谁、想要什么','B. 规律的、仪式感的事情',
+    'C. 轻但坚定的东西（有分量、有劲）','D. 哪怕一件小事，做完就觉得「还可以」',
+    'E. 说不好，但确实需要一些什么'
+  ]},
+  {id:14, t:'single', title:'14. 什么样的内容，你看到了会愿意停下来多看几眼？', opts:[
+    'A. 有共鸣、感觉被理解的内容','B. 很轻但很有力量的文案句子',
+    'C. 和自然/石头/水晶有关的画面','D. 真实的素人故事分享',
+    'E. 有点幽默感、能解压的内容','F. 产品本身好看的图片/设计/饰品',
+    'G. 有人说了一句我想说很久的话'
+  ]},
+  {id:15, t:'single', title:'15. 你对「能量」「水晶」「玄学」这类说法怎么看？', opts:[
+    'A. 相信，而且有意识地在接触','B. 半信半疑，但喜欢那种感觉',
+    'C. 不太信，但不排斥了解','D. 完全不信'
+  ]},
+  {id:16, t:'single', title:'16. 如果有人说「佩戴这颗晶石，可以帮你找回内心的平静」，你的反应是？', opts:[
+    'A. 心动，愿意了解','B. 有点意思，但不一定信',
+    'C. 无所谓，好看就行','D. 有点反感，觉得没必要'
+  ]},
+  {id:17, t:'single', title:'17. 当你向朋友倾诉时，最希望听到的回应是？', opts:[
+    'A. 安静的安慰：你已经做得很好了','B. 清醒的陪伴：这不是你的错',
+    'C. 温暖的支持：我相信你可以更强','D. 平静的建议：慢慢来，不急'
+  ]},
+  {id:18, t:'single', title:'18. 有人说「被看见」了，你理解的意思是？', opts:[
+    'A. 有人注意到了你的情绪','B. 有人懂了你没说出口的话',
+    'C. 有人记住了你自己都忘了的小细节','D. 自己看见自己就够了'
+  ]},
+  {id:19, t:'single', title:'19. 有没有一句话/一个念头，曾经支撑你走过低谷？', opts:[
+    'A. 有，是一句很明确的话或想法','B. 有模糊的感觉，说不太清楚',
+    'C. 没有特别明确的，但偶尔会被触动','D. 没有过这种感觉'
+  ]},
+  {id:20, t:'single', title:'20. 你怎么理解「治愈」这个词？', opts:[
+    'A. 是一种被理解、被接纳的感觉','B. 是和自己和解、接纳自己',
+    'C. 是给自己一个休息和恢复的空间','D. 太虚了，我需要实际的改变'
+  ]},
+  {id:21, t:'single', title:'21. 关于「变得更好」，你现在最需要的是？', opts:[
+    'A. 被提醒「你已经足够好」','B. 一个具体的行动方向和计划',
+    'C. 允许自己停下来的勇气','D. 一个能理解我的人或圈子'
+  ]},
+  {t:'part',txt:'Part 4 · 产品偏好'},
+  {id:22, t:'single', title:'22. 如果每天推送一张「精神日签」给你，你的兴趣程度是？', opts:[
+    'A. 挺有兴趣，可能会每天打开看','B. 看心情，合适的时候会看',
+    'C. 不太会主动打开，但也不反感','D. 不太有兴趣'
+  ]},
+  {id:23, t:'single', title:'23. 以下和饰品有关的功能，哪些让你感兴趣？', opts:[
+    'A. 每日抽取一张专属精神日签','B. 记录自己每天的情绪状态',
+    'C. 测一测自己的「情绪原型」','D. 根据情绪状态推荐适合的晶石',
+    'E. 看到和自己感受一样的别人写的话','F. 手机壁纸/签名/锁屏',
+    'G. 没什么兴趣，好看就够'
+  ]},
+  {id:24, t:'single', title:'24. 对于500元左右的饰品，你最看重的是？', opts:[
+    'A. 设计感——戴出去有没有质感','B. 材质好——戴得久不久',
+    'C. 意义感——别人会不会注意到、会不会被夸','D. 给自己的感觉——戴上时内心的感受',
+    'E. 品牌调性——和我的气质搭不搭'
+  ]},
+  {id:25, t:'single', title:'25. 每天推送一张「精神日签」，你觉得多长时间比较合适？', opts:[
+    'A. 30秒以内——快速看一眼就好','B. 1-2分钟——简单互动一下',
+    'C. 3-5分钟——可以多看一些内容','D. 时间不重要——内容打动我就行'
+  ]},
+  {id:26, t:'single', title:'26. 如果一张你喜欢的日签可以保存到手机，你会？', opts:[
+    'A. 会，发到朋友圈或者发给朋友','B. 偶尔会，看内容和心情',
+    'C. 自己存着，不太会分享','D. 不一定会保存'
+  ]},
+  {id:27, t:'single', title:'27. 你希望一个品牌用什么样的语气和你说话？', opts:[
+    'A. 像朋友——平等、亲密','B. 像智者——很轻但很有智慧',
+    'C. 直接一点——不要太文艺','D. 有点神秘感——好像在揭示什么'
+  ]},
+  {id:28, t:'single', title:'28. 你会希望一个品牌帮你「记住」之前的情绪记录吗？', opts:[
+    'A. 会，希望越来越懂我','B. 无所谓，每次新鲜就好',
+    'C. 不太希望——被「记录」让我不舒服','D. 不确定'
+  ]},
+  {t:'part',txt:'Part 5 · 最后两个问题'},
+  {id:29, t:'text', title:'29. 如果有一句话，你希望每天都有人对你说，那会是什么？', ph:'比如：你已经做得很好了...'},
+  {id:30, t:'text', title:'30. 如果用一个词形容「现在的自己」，你会用什么词？', ph:'一个词就好'}
+];
+
+var QM = [
+  {t:'part',txt:'Part 1 · 情绪状态'},
+  {id:1, t:'single', title:'1. 最近一个月，情绪不好时主要是因为？', opts:[
+    'A. 工作上的压力和不顺','B. 家庭关系的消耗','C. 经济上的压力',
+    'D. 身体上的疲惫','E. 觉得自己不够好','F. 时间不够用',
+    'G. 对未来的不确定感','H. 人际关系中的摩擦','I. 说不清楚'
+  ]},
+  {id:2, t:'single', title:'2. 你经历过最憋屈的瞬间是？', opts:[
+    'A. 明明很努力了但没人在意','B. 被说「男人就该扛着」',
+    'C. 明明很难过还要被人说「太敏感」','D. 身上的责任太重怎么都做不完',
+    'E. 没有，其实我挺稳定的'
+  ]},
+  {id:3, t:'single', title:'3. 用天气形容你的情绪状态，最接近的是？', opts:[
+    'A. 晴天——没大事也没波澜','B. 偶尔阵雨——情绪会突然来',
+    'C. 大部分时间多云','D. 一直阴天——淡淡的持续的',
+    'E. 说不好——变得很快'
+  ]},
+  {t:'part',txt:'Part 2 · 应对方式'},
+  {id:4, t:'single', title:'4. 情绪不好的时候，你通常会？', opts:[
+    'A. 找朋友或者伴侣聊聊','B. 自己一个人待着',
+    'C. 做点什么转移注意力（运动/游戏/工作）','D. 写下来或者记录下来',
+    'E. 睡一觉','F. 做让自己放松的事（喝茶/听歌）',
+    'G. 什么都不做，等它自己过去'
+  ]},
+  {id:5, t:'single', title:'5. 有没有一个「东西」，情绪不好时会下意识摸它/看它？', opts:[
+    'A. 有，一个具体的首饰或物件','B. 有，一个习惯性的小动作',
+    'C. 有，某句话或某个画面','D. 没有特别的，但希望能有一个',
+    'E. 没有，也不需要'
+  ]},
+  {id:6, t:'single', title:'6. 哪种方式最能让你恢复？', opts:[
+    'A. 独处——需要一个人静静','B. 被人认可——哪怕一句话',
+    'C. 运动或户外活动','D. 好好睡一觉',
+    'E. 完成一个有成就感的小事','F. 给自己买点什么'
+  ]},
+  {id:7, t:'single', title:'7. 关于「取悦自己」这件事，你通常是？', opts:[
+    'A. 毫不犹豫，觉得很重要','B. 偶尔会，但会犹豫要不要花钱/时间',
+    'C. 很少，总觉得应该先把事做完','D. 几乎不，不太习惯'
+  ]},
+  {id:8, t:'single', title:'8. 当你状态不好时，身边的人会注意到吗？', opts:[
+    'A. 会，有人会主动发现','B. 会，但我需要说出来他们才知道',
+    'C. 不会，大家都觉得我挺好的','D. 不确定'
+  ]},
+  {t:'part',txt:'Part 3 · 内容偏好'},
+  {id:9, t:'single', title:'9. 你对「能量」「水晶」「玄学」这类说法怎么看？', opts:[
+    'A. 相信，有意识在了解','B. 半信半疑，但喜欢那种感觉',
+    'C. 不太信，但不排斥','D. 完全不信'
+  ]},
+  {id:10, t:'single', title:'10. 当朋友向你倾诉时，你通常会？', opts:[
+    'A. 安静地听——「你做得很好」','B. 清醒地帮——「这不是你的错」',
+    'C. 鼓励他——「你可以更强」','D. 给建议——「慢慢来，不急」'
+  ]},
+  {t:'part',txt:'Part 4 · 产品偏好'},
+  {id:11, t:'single', title:'11. 每天推送一张「精神日签」，你的兴趣程度？', opts:[
+    'A. 挺有兴趣，可能会每天看','B. 看心情，合适的时候看看',
+    'C. 不太会主动打开','D. 不太有兴趣'
+  ]},
+  {id:12, t:'single', title:'12. 「手机壁纸/日签」这种形式，对你来说？', opts:[
+    'A. 挺有意思，喜欢看有设计的文字','B. 偶尔换一换，换换心情',
+    'C. 不太在意文字，更在意图片','D. 压力已经够大了，不喜欢被「说教」'
+  ]},
+  {id:13, t:'single', title:'13. 别人送你的饰品，你会？', opts:[
+    'A. 日常佩戴，已经成为习惯','B. 特定场合才戴',
+    'C. 送别人时更多，自己很少戴','D. 看情况，没有固定习惯'
+  ]},
+  {id:14, t:'single', title:'14. 500元左右的饰品，你最看重？', opts:[
+    'A. 设计感——戴出去有没有质感','B. 材质和做工',
+    'C. 别人会不会注意到','D. 戴上时自己内心的感受',
+    'E. 无所谓，送人时选一个合适的'
+  ]},
+  {id:15, t:'single', title:'15. 每天推送日签，多长时间比较合适？', opts:[
+    'A. 30秒以内——快速看一眼','B. 1-2分钟——简单互动',
+    'C. 3-5分钟——可以多看看','D. 时间不重要——内容打动我就行'
+  ]},
+  {id:16, t:'single', title:'16. 如果一张你喜欢的日签可以保存，你会？', opts:[
+    'A. 会，发到朋友圈或发给朋友','B. 偶尔会，看内容和心情',
+    'C. 自己存着，不太分享','D. 不一定会保存'
+  ]},
+  {id:17, t:'single', title:'17. 你希望一个品牌用什么语气和你说话？', opts:[
+    'A. 像朋友——平等、轻松','B. 像智者——很轻但很有智慧',
+    'C. 直接一点——不要太文艺','D. 有点深度——好像在揭示什么'
+  ]},
+  {id:18, t:'single', title:'18. 你希望品牌在内容上呈现的风格是？', opts:[
+    'A. 画面干净、文字少、有质感','B. 温暖、有人情味',
+    'C. 克制、有内涵','D. 直接、不要太绕'
+  ]},
+  {t:'part',txt:'Part 5 · 最后两个问题'},
+  {id:19, t:'text', title:'19. 如果有一句话，你希望每天都有人对你说，会是什么？', ph:'比如：你已经尽力了...'},
+  {id:20, t:'text', title:'20. 如果用一个词形容「现在的自己」，你会用什么词？', ph:'一个词就好'}
+];
+
+var RESULTS = {
+  A:{c:'💎',type:'边界守护者',name:'金·锋 / 白水晶',tags:['清醒','坚定','秩序感'],quote:'「温柔地坚硬，也守住自己」',desc:'白水晶澄澈如凝固的时光。你需要的不是更多盔甲，而是一份清澈的边界——让世界知道你的温柔，也尊重你的底线。'},
+  B:{c:'✨',type:'光芒行动派',name:'火·光 / 太阳石',tags:['自信','勇气','光芒'],quote:'「你有光，不必借他人的火」',desc:'太阳石内蕴金砂，在光下闪烁如星。你本就有自己的光芒，只是偶尔忘了。戴上它，提醒自己——发光是你的本能。'},
+  C:{c:'🌊',type:'柔软疗愈者',name:'水·息 / 海蓝宝',tags:['宁静','接纳','温柔'],quote:'「你不必一直坚硬——柔软也有力量」',desc:'海蓝宝如海水凝固的温柔。你是海，不是堤坝——柔软地容纳一切，却从不失去自己的力量。'},
+  D:{c:'🌱',type:'蜕变新生者',name:'木·启 / 天河石',tags:['成长','可能','新生'],quote:'「允许自己，再生长一次」',desc:'天河石如初春湖面。你不必停留在昨天的自己。每一次蜕变，都值得被纪念——包括这一次。'},
+  E:{c:'🏔️',type:'内核稳定者',name:'土·依 / 烟晶',tags:['安定','沉淀','自洽'],quote:'「稳稳地，接住自己」',desc:'烟晶如大地深处的沉淀。在漂泊的世界里，你给自己筑了一座山——沉默、稳固、不可动摇。'}
+};
+
+// ===== 状态 =====
+var gender = null, questions = [], answers = {}, idx = 0;
+var screen = document.getElementById('screen');
+var bar = document.getElementById('progress-bar-fill');
+
+function updateBar(){
+  var qs = questions.filter(function(q){return q.t!=='part';});
+  if(qs.length===0){bar.style.width='0%';return;}
+  var done = questions.slice(0,idx).filter(function(q){return q.t!=='part';}).length;
+  bar.style.width = Math.round(done/qs.length*100)+'%';
+}
+
+function showGender(){
+  screen.innerHTML = '<div class="card slide-in" style="text-align:center">'+
+    '<div class="q-title">你好，请先选择</div>'+
+    '<div class="gender-wrap">'+
+    '<div class="gender-btn" id="btn-f"><div class="icon">♀</div><div class="label">女性版</div><div style="font-size:11px;color:var(--sub);margin-top:4px">30题 · 约5分钟</div></div>'+
+    '<div class="gender-btn" id="btn-m"><div class="icon">♂</div><div class="label">男性版</div><div style="font-size:11px;color:var(--sub);margin-top:4px">20题 · 约3分钟</div></div>'+
+    '</div><div style="font-size:11px;color:var(--sub);margin-top:8px">匿名填写 · 仅用于产品优化</div></div>';
+  document.getElementById('btn-f').onclick = function(){ pickGender('female'); };
+  document.getElementById('btn-m').onclick = function(){ pickGender('male'); };
+}
+
+function pickGender(g){
+  gender = g;
+  questions = (g==='female') ? QF : QM;
+  idx = 0; answers = {};
+  nextQ();
+}
+
+function nextQ(){
+  idx++;
+  while(idx < questions.length && questions[idx].t==='part') idx++;
+  window.scrollTo({top:0,behavior:'smooth'});
+  showQ();
+}
+
+function showQ(){
+  updateBar();
+  if(idx >= questions.length){ showResult(); return; }
+  var q = questions[idx];
+  if(q.t==='part'){
+    screen.innerHTML = '<div class="part-title">'+q.txt+'</div>';
+    idx++;
+    setTimeout(function(){ nextQ(); }, 500);
+    return;
+  }
+  var qs = questions.filter(function(x){return x.t!=='part';});
+  var num = qs.indexOf(q)+1;
+  var html = '<div class="card slide-in"><div class="q-num">'+num+' / '+qs.length+'</div>';
+  html += '<div class="q-title">'+q.title+'</div>';
+  if(q.sub) html += '<div class="q-sub">'+q.sub+'</div>';
+
+  if(q.t==='single'){
+    html += '<div class="options">';
+    for(var i=0;i<q.opts.length;i++){
+      var sel = (answers[q.id]===i) ? ' sel' : '';
+      html += '<button class="opt'+sel+'" data-oi="'+i+'">'+q.opts[i]+'</button>';
+    }
+    html += '</div>';
+  } else if(q.t==='text'){
+    var val = answers[q.id] || '';
+    html += '<div class="textarea-wrap"><textarea id="txt-'+q.id+'" placeholder="'+(q.ph||'')+'" maxlength="300">'+val+'</textarea><div class="char-count"><span id="cnt-'+q.id+'">'+val.length+'</span>/300</div></div>';
+  }
+
+  html += '</div><div class="btn-wrap"><button class="btn" id="nextBtn">'+(idx>=questions.length-1?'查看结果 ✦':'下一题 →')+'</button></div>';
+  screen.innerHTML = html;
+
+  // 绑定事件
+  var opts = document.querySelectorAll('.opt');
+  for(var j=0;j<opts.length;j++){
+    opts[j].onclick = function(){
+      var oi = parseInt(this.getAttribute('data-oi'));
+      answers[q.id] = oi;
+      // 更新选中状态
+      var all = document.querySelectorAll('.opt');
+      for(var k=0;k<all.length;k++){ all[k].classList.remove('sel'); }
+      this.classList.add('sel');
+      // 自动下一题
+      setTimeout(function(){ nextQ(); }, 280);
+    };
+  }
+
+  var txt = document.getElementById('txt-'+q.id);
+  if(txt){
+    txt.oninput = function(){
+      answers[q.id] = this.value;
+      var c = document.getElementById('cnt-'+q.id);
+      if(c) c.textContent = this.value.length;
+    };
+  }
+
+  var nb = document.getElementById('nextBtn');
+  if(nb){
+    nb.onclick = function(){ nextQ(); };
+  }
+}
+
+function showResult(){
+  var key = 'A';
+  var mapQ = {A:0,B:1,C:2,D:3,E:4};
+  var qVal = answers[17] || answers[10] || answers[7];
+  if(qVal!==undefined){
+    var ks = Object.keys(mapQ);
+    for(var i=0;i<ks.length;i++){ if(mapQ[ks[i]]===qVal){ key=ks[i]; break; } }
+  }
+  var r = RESULTS[key] || RESULTS['A'];
+  screen.innerHTML = '<div class="card slide-in result-wrap">'+
+    '<div class="result-crystal">'+r.c+'</div>'+
+    '<div class="result-type">你的情绪原型</div>'+
+    '<div class="result-title">'+r.type+'</div>'+
+    '<div style="font-size:13px;color:var(--sub);margin-top:4px">'+r.name+'</div>'+
+    '<div class="result-tags">'+r.tags.map(function(t){return '<span>'+t+'</span>';}).join('')+'</div>'+
+    '<div class="result-quote">'+r.quote+'</div>'+
+    '<div class="result-desc">'+r.desc+'</div>'+
+    '<div class="btn-wrap"><button class="btn" onclick="alert(\'即将跳转到SONDERIA官方商城\')">查看'+r.name.split(' / ')[0]+'系列 →</button></div>'+
+    '<div style="margin-top:24px;font-size:11px;color:var(--sub)">长按保存结果 · 分享给你的朋友</div></div>';
+  bar.style.width = '100%';
+}
+
+// 启动
+showGender();
+})();
+</script>
+</body>
+</html>
